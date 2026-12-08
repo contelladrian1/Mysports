@@ -28,20 +28,28 @@ async function pedirChampions(env, ruta) {
   };
 
   if (ruta === "matches") {
+    // El plan gratuito no admite "limit": la API devuelve sus resultados por defecto.
+    // Se piden páginas siguientes con "offset"; si la API lo rechaza, nos quedamos con lo ya recibido.
     let todos = [];
     for (let offset = 0; offset < 1000; offset += RESULTADOS_POR_PAGINA) {
-      const url = `https://api.api-ninjas.com/v1/soccermatches?league=ucl&season=${TEMPORADA_CL}&limit=${RESULTADOS_POR_PAGINA}&offset=${offset}`;
+      const url = `https://api.api-ninjas.com/v1/soccermatches?league=ucl&season=${TEMPORADA_CL}` +
+        (offset > 0 ? `&offset=${offset}` : "");
       let res;
       try {
         res = await fetch(url, opciones);
       } catch (e) {
-        return respuestaJSON({ error: "No se pudo conectar con la API de la Champions" }, 502);
+        if (offset === 0) return respuestaJSON({ error: "No se pudo conectar con la API de la Champions" }, 502);
+        break;
       }
       if (!res.ok) {
-        const detalle = await res.text();
-        return respuestaJSON({ error: `Error ${res.status} en la API de la Champions: ${detalle.slice(0, 300)}` }, res.status);
+        if (offset === 0) {
+          const detalle = await res.text();
+          return respuestaJSON({ error: `Error ${res.status} en la API de la Champions: ${detalle.slice(0, 300)}` }, res.status);
+        }
+        break; // páginas siguientes no disponibles en este plan
       }
       const pagina = await res.json();
+      if (!Array.isArray(pagina) || pagina.length === 0) break;
       todos = todos.concat(pagina);
       if (pagina.length < RESULTADOS_POR_PAGINA) break;
     }
