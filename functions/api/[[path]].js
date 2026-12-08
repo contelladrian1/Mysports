@@ -37,7 +37,10 @@ async function pedirChampions(env, ruta) {
       } catch (e) {
         return respuestaJSON({ error: "No se pudo conectar con la API de la Champions" }, 502);
       }
-      if (!res.ok) return respuestaJSON({ error: `Error ${res.status} en la API de la Champions` }, res.status);
+      if (!res.ok) {
+        const detalle = await res.text();
+        return respuestaJSON({ error: `Error ${res.status} en la API de la Champions: ${detalle.slice(0, 300)}` }, res.status);
+      }
       const pagina = await res.json();
       todos = todos.concat(pagina);
       if (pagina.length < RESULTADOS_POR_PAGINA) break;
@@ -53,7 +56,10 @@ async function pedirChampions(env, ruta) {
     } catch (e) {
       return respuestaJSON({ error: "No se pudo conectar con la API de la Champions" }, 502);
     }
-    if (!res.ok) return respuestaJSON({ error: `Error ${res.status} en la API de la Champions` }, res.status);
+    if (!res.ok) {
+      const detalle = await res.text();
+      return respuestaJSON({ error: `Error ${res.status} en la API de la Champions: ${detalle.slice(0, 300)}` }, res.status);
+    }
     return respuestaJSON(await res.json(), 200, { "Cache-Control": "public, max-age=300" });
   }
 
